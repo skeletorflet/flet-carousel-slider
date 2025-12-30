@@ -1,4 +1,4 @@
-from dataclasses import field
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Optional, List
 import json
@@ -9,63 +9,9 @@ __all__ = [
     "CarouselPageChangedReason",
     "CenterPageEnlargeStrategy",
     "ScrollDirection",
-    "EventData",
+    "CarouselPageChangedEvent",
+    "CarouselScrolledEvent",
 ]
-
-
-class EventData:
-    """
-    Event data class that allows both dict-style and attribute-style access.
-
-    This class provides a convenient way to access event data using either
-    attribute notation (data.index) or dictionary notation (data['index']).
-
-    Attributes:
-        Dynamic attributes are created based on the input data dictionary.
-        Common attributes include:
-
-        index (int): Page index for page change events
-        reason (str): Reason for page change events
-        position (float): Scroll position for scroll events
-
-    Examples:
-        ```python
-        # Attribute-style access (recommended)
-        def on_page_changed(data):
-            print(f"Page: {data.index}, Reason: {data.reason}")
-
-        # Dict-style access (backward compatibility)
-        def on_page_changed(data):
-            print(f"Page: {data['index']}, Reason: {data['reason']}")
-        ```
-    """
-
-    def __init__(self, data_dict):
-        """
-        Initialize EventData with a dictionary.
-
-        Args:
-            data_dict (dict): Dictionary containing event data
-        """
-        self._data = data_dict
-        # Set attributes dynamically from dict
-        for key, value in data_dict.items():
-            setattr(self, key, value)
-
-    def __getitem__(self, key):
-        """Allow dict-style access for backward compatibility."""
-        return self._data[key]
-
-    def __contains__(self, key):
-        """Support 'in' operator."""
-        return key in self._data
-
-    def get(self, key, default=None):
-        """Support dict.get() method."""
-        return self._data.get(key, default)
-
-    def __repr__(self):
-        return f"EventData({self._data})"
 
 
 class CarouselPageChangedReason(Enum):
@@ -95,6 +41,62 @@ class ScrollDirection(Enum):
 
     HORIZONTAL = "horizontal"
     VERTICAL = "vertical"
+
+
+@dataclass
+class CarouselPageChangedEvent(ft.Event["FletCarouselSlider"]):
+    """
+    Event raised when the carousel page changes.
+
+    Example:
+        ```python
+        def on_page_changed(e: CarouselPageChangedEvent):
+            print(f"Page: {e.index}, Reason: {e.reason}")
+
+        carousel = FletCarouselSlider(
+            items=items,
+            on_page_changed=on_page_changed,
+        )
+        ```
+    """
+
+    index: int = 0
+    """
+    The new page index.
+    """
+
+    reason: CarouselPageChangedReason = CarouselPageChangedReason.MANUAL
+    """
+    The reason for the page change.
+    """
+
+
+@dataclass
+class CarouselScrolledEvent(ft.Event["FletCarouselSlider"]):
+    """
+    Event raised when the carousel is scrolled.
+
+    Note:
+        Only triggered when `enable_scroll_events=True`.
+
+    Example:
+        ```python
+        def on_scrolled(e: CarouselScrolledEvent):
+            print(f"Position: {e.position}")
+
+        carousel = FletCarouselSlider(
+            items=items,
+            enable_scroll_events=True,
+            on_scrolled=on_scrolled,
+        )
+        ```
+    """
+
+    position: Optional[float] = None
+    """
+    Raw scroll position value from the carousel.
+    Can be `None` if Flutter sends null.
+    """
 
 
 @ft.control("flet_carousel_slider")
@@ -290,38 +292,36 @@ class FletCarouselSlider(ft.LayoutControl):
     When enabled, on_scrolled events will be triggered during scrolling.
     """
 
-    on_page_changed: Optional[ft.ControlEventHandler["FletCarouselSlider"]] = None
+    on_page_changed: Optional[ft.EventHandler[CarouselPageChangedEvent]] = None
     """
     Called whenever the page in the center of the viewport changes.
 
     Args:
-        e (ControlEvent): Event object with data containing:
+        e (CarouselPageChangedEvent): Event object containing:
             - index (int): The new page index
-            - reason (str): The reason for the change ("controller", "manual", "timed")
+            - reason (CarouselPageChangedReason): The reason for the change
 
     Example:
         ```python
-        def on_page_changed(e):
-            data = json.loads(e.data)
-            print(f"Page changed to: {data['index']}, reason: {data['reason']}")
+        def on_page_changed(e: CarouselPageChangedEvent):
+            print(f"Page changed to: {e.index}, reason: {e.reason}")
 
         carousel.on_page_changed = on_page_changed
         ```
     """
 
-    on_scrolled: Optional[ft.ControlEventHandler["FletCarouselSlider"]] = None
+    on_scrolled: Optional[ft.EventHandler[CarouselScrolledEvent]] = None
     """
     Called whenever the carousel is scrolled (only if enable_scroll_events=True).
 
     Args:
-        e (ControlEvent): Event object with data containing:
+        e (CarouselScrolledEvent): Event object containing:
             - position (float): Raw position value from carousel_slider package
 
     Example:
         ```python
-        def on_scrolled(e):
-            data = json.loads(e.data)
-            print(f"Scrolled to position: {data['position']}")
+        def on_scrolled(e: CarouselScrolledEvent):
+            print(f"Scrolled to position: {e.position}")
 
         carousel.on_scrolled = on_scrolled
         ```
@@ -337,6 +337,11 @@ class FletCarouselSlider(ft.LayoutControl):
             self._internals["enlarge_strategy"] = self.enlarge_strategy.value
         if self.scroll_direction is not None:
             self._internals["scroll_direction"] = self.scroll_direction.value
+        # Serialize auto_play_animation to separate duration and curve properties
+        if self.auto_play_animation is not None:
+            duration, curve = self._parse_animation(self.auto_play_animation)
+            self._internals["auto_play_animation_duration"] = duration
+            self._internals["auto_play_curve"] = curve
 
     # Controller methods
     async def next_page(self, animation: Optional[ft.AnimationValue] = None):

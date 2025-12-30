@@ -5,6 +5,8 @@ from flet_carousel_slider import (
     FletCarouselSlider,
     ScrollDirection,
     CenterPageEnlargeStrategy,
+    CarouselPageChangedEvent,
+    CarouselScrolledEvent,
 )
 
 
@@ -57,14 +59,15 @@ def main(page: ft.Page):
     # Carousel reference (will be set later)
     carousel = None
 
-    def on_page_changed(data):
-        """Event handler receives data using new attribute access"""
-        current_page_text.value = f"Current page: {data.index} (Reason: {data.reason})"
+    def on_page_changed(e: CarouselPageChangedEvent):
+        """Event handler receives typed CarouselPageChangedEvent"""
+        current_page_text.value = f"Current page: {e.index} (Reason: {e.reason})"
         page.update()
 
-    def on_scrolled(data):
-        """Event handler receives data using new attribute access"""
-        print(f"Scroll position: {data.position:.2f}")
+    def on_scrolled(e: CarouselScrolledEvent):
+        """Event handler receives typed CarouselScrolledEvent"""
+        if e.position is not None:
+            print(f"Scroll position: {e.position:.2f}")
 
     # Interactive Controls for Carousel Parameters
     def update_carousel():
@@ -343,13 +346,13 @@ def main(page: ft.Page):
 
     async def toggle_auto_play(e):
         if carousel:
-            if e.control.text == "Stop Auto Play":
+            if e.control.content == "Stop Auto Play":
                 await carousel.stop_auto_play()
-                e.control.text = "Start Auto Play"
+                e.control.content = "Start Auto Play"
                 e.control.bgcolor = ft.Colors.GREEN_600
             else:
                 await carousel.start_auto_play()
-                e.control.text = "Stop Auto Play"
+                e.control.content = "Stop Auto Play"
                 e.control.bgcolor = ft.Colors.RED_600
             page.update()
 

@@ -3,7 +3,8 @@ from flet_carousel_slider.flet_carousel_slider import (
     CarouselPageChangedReason,
     CenterPageEnlargeStrategy,
     ScrollDirection,
-    EventData,
+    CarouselPageChangedEvent,
+    CarouselScrolledEvent,
 )
 from flet import AnimationCurve
 
@@ -12,6 +13,7 @@ __all__ = [
     "CarouselPageChangedReason",
     "CenterPageEnlargeStrategy",
     "ScrollDirection",
-    "EventData",
+    "CarouselPageChangedEvent",
+    "CarouselScrolledEvent",
     "AnimationCurve",
 ]

@@ -24,8 +24,8 @@ class _FletCarouselSliderControlState extends State<FletCarouselSliderControl>
   void initState() {
     super.initState();
     _carouselController = CarouselSliderController();
-    _currentPage = widget.control.getInt("initialPage", 0)!;
-    _autoPlay = widget.control.getBool("autoPlay", false)!;
+    _currentPage = widget.control.getInt("initial_page", 0)!;
+    _autoPlay = widget.control.getBool("auto_play", false)!;
     widget.control.addInvokeMethodListener(_invokeMethod);
   }
 
@@ -81,14 +81,14 @@ class _FletCarouselSliderControlState extends State<FletCarouselSliderControl>
       case "start_auto_play":
         setState(() {
           _autoPlay = true;
-          widget.control.updateProperties({"autoPlay": true});
+          widget.control.updateProperties({"auto_play": true});
         });
         return null;
 
       case "stop_auto_play":
         setState(() {
           _autoPlay = false;
-          widget.control.updateProperties({"autoPlay": false});
+          widget.control.updateProperties({"auto_play": false});
         });
         return null;
 
@@ -125,23 +125,24 @@ class _FletCarouselSliderControlState extends State<FletCarouselSliderControl>
       _currentPage = index;
     });
 
-    // Trigger page changed event
-    final eventData = {
-      "index": index,
-      "reason": reason.toString().split('.').last,
-    };
-
-    widget.control.triggerEvent("page_changed", eventData);
+    // Only trigger event if handler is registered
+    if (widget.control.getBool("on_page_changed", false)!) {
+      final eventData = {
+        "index": index,
+        "reason": reason.toString().split('.').last,
+      };
+      widget.control.triggerEvent("page_changed", eventData);
+    }
   }
 
   void _onScrolled(double? position) {
-    // Pass the raw position from the carousel package without any formatting
-    // This matches the native Flutter carousel_slider package behavior
-    final eventData = {
-      "position": position, // Can be null, will be handled in JSON
-    };
-
-    widget.control.triggerEvent("scrolled", eventData);
+    // Only trigger event if handler is registered
+    if (widget.control.getBool("on_scrolled", false)!) {
+      final eventData = {
+        "position": position,
+      };
+      widget.control.triggerEvent("scrolled", eventData);
+    }
   }
 
   @override
@@ -166,50 +167,51 @@ class _FletCarouselSliderControlState extends State<FletCarouselSliderControl>
       ];
     }
 
-    // Parse carousel options
+    // Parse carousel options (use snake_case to match Python property names)
     final double? height = widget.control.getDouble("height");
     final double aspectRatio =
-        widget.control.getDouble("aspectRatio") ?? 16 / 9;
+        widget.control.getDouble("aspect_ratio") ?? 16 / 9;
     final double viewportFraction =
-        widget.control.getDouble("viewportFraction") ?? 0.8;
-    final int initialPage = widget.control.getInt("initialPage") ?? 0;
+        widget.control.getDouble("viewport_fraction") ?? 0.8;
+    final int initialPage = widget.control.getInt("initial_page") ?? 0;
     final bool enableInfiniteScroll =
-        widget.control.getBool("enableInfiniteScroll") ?? true;
+        widget.control.getBool("enable_infinite_scroll") ?? true;
     final bool animateToClosest =
-        widget.control.getBool("animateToClosest") ?? true;
+        widget.control.getBool("animate_to_closest") ?? true;
     final bool reverse = widget.control.getBool("reverse") ?? false;
     // Use internal _autoPlay flag if method calls changed it during runtime
     final bool autoPlay = _autoPlay;
     final int autoPlayInterval =
-        widget.control.getInt("autoPlayInterval") ?? 4000;
-    // Parse auto play animation duration and curve
+        widget.control.getInt("auto_play_interval") ?? 4000;
+    // Parse auto play animation duration and curve from Python's serialized values
     final int autoPlayAnimationDuration =
-        widget.control.getInt("autoPlayAnimationDuration", 800)!;
+        widget.control.getInt("auto_play_animation_duration") ?? 800;
     final Curve autoPlayCurveObj =
-        widget.control.getCurve("autoPlayCurve", Curves.fastOutSlowIn)!;
+        widget.control.getCurve("auto_play_curve", Curves.fastOutSlowIn)!;
     final bool enlargeCenterPage =
-        widget.control.getBool("enlargeCenterPage") ?? false;
+        widget.control.getBool("enlarge_center_page") ?? false;
     final double enlargeFactor =
-        widget.control.getDouble("enlargeFactor") ?? 0.3;
+        widget.control.getDouble("enlarge_factor") ?? 0.3;
     final String enlargeStrategy =
-        widget.control.getString("enlargeStrategy") ?? "scale";
-    final bool pageSnapping = widget.control.getBool("pageSnapping") ?? true;
+        widget.control.getString("enlarge_strategy") ?? "scale";
+    final bool pageSnapping = widget.control.getBool("page_snapping") ?? true;
     final String scrollDirection =
-        widget.control.getString("scrollDirection") ?? "horizontal";
+        widget.control.getString("scroll_direction") ?? "horizontal";
     final bool pauseAutoPlayOnTouch =
-        widget.control.getBool("pauseAutoPlayOnTouch") ?? true;
+        widget.control.getBool("pause_auto_play_on_touch") ?? true;
     final bool pauseAutoPlayOnManualNavigate =
-        widget.control.getBool("pauseAutoPlayOnManualNavigate") ?? true;
+        widget.control.getBool("pause_auto_play_on_manual_navigate") ?? true;
     final bool pauseAutoPlayInFiniteScroll =
-        widget.control.getBool("pauseAutoPlayInFiniteScroll") ?? false;
-    final bool disableCenter = widget.control.getBool("disableCenter") ?? false;
-    final bool padEnds = widget.control.getBool("padEnds") ?? true;
+        widget.control.getBool("pause_auto_play_in_finite_scroll") ?? false;
+    final bool disableCenter =
+        widget.control.getBool("disable_center") ?? false;
+    final bool padEnds = widget.control.getBool("pad_ends") ?? true;
     final Clip clipBehavior =
-        widget.control.getClipBehavior("clipBehavior", Clip.hardEdge)!;
+        widget.control.getClipBehavior("clip_behavior", Clip.hardEdge)!;
 
     // Check if user wants scroll events (to avoid spam)
     final bool enableScrollEvents =
-        widget.control.getBool("enableScrollEvents") ?? false;
+        widget.control.getBool("enable_scroll_events") ?? false;
     // Configure scroll physics for vertical carousels to prevent conflicts
     ScrollPhysics? scrollPhysics;
     if (_getScrollDirection(scrollDirection) == Axis.vertical) {
