@@ -3,13 +3,13 @@ name = "flet-carousel-slider-example"
 version = "1.0.0"
 description = ""
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [
     { name = "Flet developer", email = "you@example.com" }
 ]
 dependencies = [
   "flet-carousel-slider",
-  "flet>=0.28.3",
+  "flet>=0.80.0",
 ]
 
 [tool.flet]
@@ -35,12 +35,12 @@ flet-carousel-slider = "../.." # relative path
 
 [tool.uv]
 dev-dependencies = [
-    "flet[all]==0.28.3",
+    "flet[all]==0.80.0",
 ]
 
 [tool.uv.sources]
 flet-carousel-slider = { path = "../../", editable = true }
 
 [tool.poetry.group.dev.dependencies]
-flet = {extras = ["all"], version = "0.28.3"}
+flet = {extras = ["all"], version = "0.80.0"}
 flet-carousel-slider = {path = "../../", develop = true}

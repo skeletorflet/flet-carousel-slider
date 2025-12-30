@@ -10,7 +10,7 @@ environment:
 
 dependencies:
   carousel_slider: ^5.1.1
-  flet: 0.28.3
+  flet: 0.80.0
   flutter:
     sdk: flutter
 
