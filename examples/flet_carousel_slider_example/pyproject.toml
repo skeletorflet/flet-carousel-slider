@@ -31,7 +31,7 @@ copyright = "Copyright (C) 2025 by MyCompany"
 path = "src"
 
 [tool.flet.dev_packages]
-flet-carousel-slider = "..\\.." # relative path
+flet-carousel-slider = "../.." # relative path
 
 [tool.uv]
 dev-dependencies = [
@@ -39,8 +39,8 @@ dev-dependencies = [
 ]
 
 [tool.uv.sources]
-flet-carousel-slider = { path = "..\\..\\", editable = true }
+flet-carousel-slider = { path = "../../", editable = true }
 
 [tool.poetry.group.dev.dependencies]
 flet = {extras = ["all"], version = "0.28.3"}
-flet-carousel-slider = {path = "..\\..\\", develop = true}
+flet-carousel-slider = {path = "../../", develop = true}
