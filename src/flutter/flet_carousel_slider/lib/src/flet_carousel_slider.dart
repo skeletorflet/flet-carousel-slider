@@ -2,32 +2,20 @@ import 'package:flet/flet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:carousel_slider/carousel_slider.dart';
-import 'dart:convert';
 
 class FletCarouselSliderControl extends StatefulWidget {
-  final Control? parent;
   final Control control;
-  final List<Control> children;
-  final bool parentDisabled;
-  final bool? parentAdaptive;
-  final FletControlBackend backend;
 
-  const FletCarouselSliderControl({
-    super.key,
-    required this.parent,
-    required this.control,
-    required this.children,
-    required this.parentDisabled,
-    required this.parentAdaptive,
-    required this.backend,
-  });
+  FletCarouselSliderControl({Key? key, required this.control})
+      : super(key: key ?? ValueKey("control_${control.id}"));
 
   @override
   State<FletCarouselSliderControl> createState() =>
       _FletCarouselSliderControlState();
 }
 
-class _FletCarouselSliderControlState extends State<FletCarouselSliderControl> {
+class _FletCarouselSliderControlState extends State<FletCarouselSliderControl>
+    with FletStoreMixin {
   late CarouselSliderController _carouselController;
   int _currentPage = 0;
   bool _autoPlay = false;
@@ -36,23 +24,24 @@ class _FletCarouselSliderControlState extends State<FletCarouselSliderControl> {
   void initState() {
     super.initState();
     _carouselController = CarouselSliderController();
-    widget.backend.subscribeMethods(widget.control.id, _onMethodCall);
-    _currentPage = widget.control.attrInt("initialPage", 0) ?? 0;
-    _autoPlay = widget.control.attrBool("autoPlay", false) ?? false;
+    _currentPage = widget.control.getInt("initialPage", 0)!;
+    _autoPlay = widget.control.getBool("autoPlay", false)!;
+    widget.control.addInvokeMethodListener(_invokeMethod);
   }
 
   @override
   void dispose() {
-    widget.backend.unsubscribeMethods(widget.control.id);
+    widget.control.removeInvokeMethodListener(_invokeMethod);
     super.dispose();
   }
 
-  Future<String?> _onMethodCall(
-      String methodName, Map<String, String> args) async {
-    switch (methodName) {
+  Future<dynamic> _invokeMethod(String name, dynamic args) async {
+    debugPrint("FletCarouselSlider.$name($args)");
+    switch (name) {
       case "next_page":
-        final int duration = int.tryParse(args["duration"] ?? "300") ?? 300;
-        final String curve = args["curve"] ?? "linear";
+        final int duration =
+            int.tryParse(args["duration"]?.toString() ?? "") ?? 300;
+        final String curve = args["curve"]?.toString() ?? "linear";
         _carouselController.nextPage(
           duration: Duration(milliseconds: duration),
           curve: parseCurve(curve, Curves.linear)!,
@@ -60,8 +49,9 @@ class _FletCarouselSliderControlState extends State<FletCarouselSliderControl> {
         return null;
 
       case "previous_page":
-        final int duration = int.tryParse(args["duration"] ?? "300") ?? 300;
-        final String curve = args["curve"] ?? "linear";
+        final int duration =
+            int.tryParse(args["duration"]?.toString() ?? "") ?? 300;
+        final String curve = args["curve"]?.toString() ?? "linear";
         _carouselController.previousPage(
           duration: Duration(milliseconds: duration),
           curve: parseCurve(curve, Curves.linear)!,
@@ -69,14 +59,15 @@ class _FletCarouselSliderControlState extends State<FletCarouselSliderControl> {
         return null;
 
       case "jump_to_page":
-        final int page = int.tryParse(args["page"] ?? "0") ?? 0;
+        final int page = int.tryParse(args["page"]?.toString() ?? "") ?? 0;
         _carouselController.jumpToPage(page);
         return null;
 
       case "animate_to_page":
-        final int page = int.tryParse(args["page"] ?? "0") ?? 0;
-        final int duration = int.tryParse(args["duration"] ?? "300") ?? 300;
-        final String curve = args["curve"] ?? "linear";
+        final int page = int.tryParse(args["page"]?.toString() ?? "") ?? 0;
+        final int duration =
+            int.tryParse(args["duration"]?.toString() ?? "") ?? 300;
+        final String curve = args["curve"]?.toString() ?? "linear";
         _carouselController.animateToPage(
           page,
           duration: Duration(milliseconds: duration),
@@ -85,27 +76,24 @@ class _FletCarouselSliderControlState extends State<FletCarouselSliderControl> {
         return null;
 
       case "get_current_page":
-        return _currentPage.toString();
+        return _currentPage;
 
       case "start_auto_play":
         setState(() {
           _autoPlay = true;
-          // Update control state so Python side reflects the change
-          widget.backend
-              .updateControlState(widget.control.id, {"autoPlay": "true"});
+          widget.control.updateProperties({"autoPlay": true});
         });
         return null;
 
       case "stop_auto_play":
         setState(() {
           _autoPlay = false;
-          widget.backend
-              .updateControlState(widget.control.id, {"autoPlay": "false"});
+          widget.control.updateProperties({"autoPlay": false});
         });
         return null;
 
       default:
-        return null;
+        throw Exception("Unknown FletCarouselSlider method: $name");
     }
   }
 
@@ -143,11 +131,7 @@ class _FletCarouselSliderControlState extends State<FletCarouselSliderControl> {
       "reason": reason.toString().split('.').last,
     };
 
-    widget.backend.triggerControlEvent(
-      widget.control.id,
-      "page_changed",
-      json.encode(eventData),
-    );
+    widget.control.triggerEvent("page_changed", eventData);
   }
 
   void _onScrolled(double? position) {
@@ -157,31 +141,16 @@ class _FletCarouselSliderControlState extends State<FletCarouselSliderControl> {
       "position": position, // Can be null, will be handled in JSON
     };
 
-    widget.backend.triggerControlEvent(
-      widget.control.id,
-      "scrolled",
-      json.encode(eventData),
-    );
+    widget.control.triggerEvent("scrolled", eventData);
   }
 
   @override
   Widget build(BuildContext context) {
-    // Get carousel items from children
-    final itemControls = widget.children
-        .where((c) => c.name?.startsWith("item_") == true && c.isVisible);
+    debugPrint("FletCarouselSlider build: ${widget.control.id}");
 
-    bool disabled = widget.control.isDisabled || widget.parentDisabled;
-    bool? adaptive =
-        widget.control.attrBool("adaptive") ?? widget.parentAdaptive;
-    // Build carousel items
-    List<Widget> carouselItems = itemControls.map((itemControl) {
-      return createControl(
-        widget.control,
-        itemControl.id,
-        disabled,
-        parentAdaptive: adaptive,
-      );
-    }).toList();
+    // Build carousel items from children with name starting with "item_"
+
+    List<Widget> carouselItems = widget.control.buildWidgets("items");
 
     // If no items provided, show placeholder
     if (carouselItems.isEmpty) {
@@ -198,55 +167,49 @@ class _FletCarouselSliderControlState extends State<FletCarouselSliderControl> {
     }
 
     // Parse carousel options
-    final double? height = widget.control.attrDouble("height");
+    final double? height = widget.control.getDouble("height");
     final double aspectRatio =
-        widget.control.attrDouble("aspectRatio", 16 / 9) ?? 16 / 9;
+        widget.control.getDouble("aspectRatio") ?? 16 / 9;
     final double viewportFraction =
-        widget.control.attrDouble("viewportFraction", 0.8) ?? 0.8;
-    final int initialPage = widget.control.attrInt("initialPage", 0) ?? 0;
+        widget.control.getDouble("viewportFraction") ?? 0.8;
+    final int initialPage = widget.control.getInt("initialPage") ?? 0;
     final bool enableInfiniteScroll =
-        widget.control.attrBool("enableInfiniteScroll", true) ?? true;
+        widget.control.getBool("enableInfiniteScroll") ?? true;
     final bool animateToClosest =
-        widget.control.attrBool("animateToClosest", true) ?? true;
-    final bool reverse = widget.control.attrBool("reverse", false) ?? false;
+        widget.control.getBool("animateToClosest") ?? true;
+    final bool reverse = widget.control.getBool("reverse") ?? false;
     // Use internal _autoPlay flag if method calls changed it during runtime
     final bool autoPlay = _autoPlay;
     final int autoPlayInterval =
-        widget.control.attrInt("autoPlayInterval", 4000) ?? 4000;
-    // Parse auto play animation using Flet's native parseAnimation
-    final autoPlayAnimation =
-        parseAnimation(widget.control, "autoPlayAnimation");
+        widget.control.getInt("autoPlayInterval") ?? 4000;
+    // Parse auto play animation duration and curve
     final int autoPlayAnimationDuration =
-        autoPlayAnimation?.duration?.inMilliseconds ?? 800;
+        widget.control.getInt("autoPlayAnimationDuration", 800)!;
     final Curve autoPlayCurveObj =
-        autoPlayAnimation?.curve ?? Curves.fastOutSlowIn;
+        widget.control.getCurve("autoPlayCurve", Curves.fastOutSlowIn)!;
     final bool enlargeCenterPage =
-        widget.control.attrBool("enlargeCenterPage", false) ?? false;
+        widget.control.getBool("enlargeCenterPage") ?? false;
     final double enlargeFactor =
-        widget.control.attrDouble("enlargeFactor", 0.3) ?? 0.3;
+        widget.control.getDouble("enlargeFactor") ?? 0.3;
     final String enlargeStrategy =
-        widget.control.attrString("enlargeStrategy", "scale") ?? "scale";
-    final bool pageSnapping =
-        widget.control.attrBool("pageSnapping", true) ?? true;
+        widget.control.getString("enlargeStrategy") ?? "scale";
+    final bool pageSnapping = widget.control.getBool("pageSnapping") ?? true;
     final String scrollDirection =
-        widget.control.attrString("scrollDirection", "horizontal") ??
-            "horizontal";
+        widget.control.getString("scrollDirection") ?? "horizontal";
     final bool pauseAutoPlayOnTouch =
-        widget.control.attrBool("pauseAutoPlayOnTouch", true) ?? true;
+        widget.control.getBool("pauseAutoPlayOnTouch") ?? true;
     final bool pauseAutoPlayOnManualNavigate =
-        widget.control.attrBool("pauseAutoPlayOnManualNavigate", true) ?? true;
+        widget.control.getBool("pauseAutoPlayOnManualNavigate") ?? true;
     final bool pauseAutoPlayInFiniteScroll =
-        widget.control.attrBool("pauseAutoPlayInFiniteScroll", false) ?? false;
-    final bool disableCenter =
-        widget.control.attrBool("disableCenter", false) ?? false;
-    final bool padEnds = widget.control.attrBool("padEnds", true) ?? true;
-    final String clipBehavior =
-        widget.control.attrString("clipBehavior", "hardEdge") ?? "hardEdge";
+        widget.control.getBool("pauseAutoPlayInFiniteScroll") ?? false;
+    final bool disableCenter = widget.control.getBool("disableCenter") ?? false;
+    final bool padEnds = widget.control.getBool("padEnds") ?? true;
+    final Clip clipBehavior =
+        widget.control.getClipBehavior("clipBehavior", Clip.hardEdge)!;
 
     // Check if user wants scroll events (to avoid spam)
     final bool enableScrollEvents =
-        widget.control.attrBool("enableScrollEvents", false) ?? false;
-
+        widget.control.getBool("enableScrollEvents") ?? false;
     // Configure scroll physics for vertical carousels to prevent conflicts
     ScrollPhysics? scrollPhysics;
     if (_getScrollDirection(scrollDirection) == Axis.vertical) {
@@ -279,7 +242,7 @@ class _FletCarouselSliderControlState extends State<FletCarouselSliderControl> {
       pauseAutoPlayInFiniteScroll: pauseAutoPlayInFiniteScroll,
       disableCenter: disableCenter,
       padEnds: padEnds,
-      clipBehavior: parseClip(clipBehavior, Clip.hardEdge)!,
+      clipBehavior: clipBehavior,
       onPageChanged: _onPageChanged,
       onScrolled: enableScrollEvents ? _onScrolled : null,
     );
@@ -316,11 +279,6 @@ class _FletCarouselSliderControlState extends State<FletCarouselSliderControl> {
       );
     }
 
-    return constrainedControl(
-      context,
-      carouselSlider,
-      widget.parent,
-      widget.control,
-    );
+    return LayoutControl(control: widget.control, child: carouselSlider);
   }
 }

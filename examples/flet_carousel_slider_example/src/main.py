@@ -47,7 +47,7 @@ def main(page: ft.Page):
             bgcolor=color,
             border_radius=10,
             padding=20,
-            margin=ft.margin.symmetric(horizontal=5),
+            margin=ft.Margin.symmetric(horizontal=5),
         )
         carousel_items.append(item)
 
@@ -73,33 +73,33 @@ def main(page: ft.Page):
 
         # Get current values from controls
         new_carousel = FletCarouselSlider(
-            items=carousel_items,
+            items=list(carousel_items),
             height=height_slider.value,
             aspect_ratio=aspect_ratio_slider.value,
             viewport_fraction=viewport_slider.value,
-            initial_page=int(initial_page_slider.value),
+            initial_page=int(initial_page_slider.value or 0),
             enable_infinite_scroll=infinite_scroll_checkbox.value,
             animate_to_closest=animate_closest_checkbox.value,
             reverse=reverse_checkbox.value,
             auto_play=auto_play_checkbox.value,
-            auto_play_interval=int(auto_play_interval_slider.value),
+            auto_play_interval=int(auto_play_interval_slider.value or 4000),
             auto_play_animation=ft.Animation(
-                int(auto_play_duration_slider.value),
-                getattr(ft.AnimationCurve, auto_play_curve_dropdown.value),
+                int(auto_play_duration_slider.value or 800),
+                getattr(ft.AnimationCurve, auto_play_curve_dropdown.value or "LINEAR"),
             ),
             enlarge_center_page=enlarge_center_checkbox.value,
             enlarge_factor=enlarge_factor_slider.value,
             enlarge_strategy=getattr(
-                CenterPageEnlargeStrategy, enlarge_strategy_dropdown.value
+                CenterPageEnlargeStrategy, enlarge_strategy_dropdown.value or "SCALE"
             ),
             page_snapping=page_snapping_checkbox.value,
-            scroll_direction=getattr(ScrollDirection, scroll_direction_dropdown.value),
+            scroll_direction=getattr(ScrollDirection, scroll_direction_dropdown.value or "HORIZONTAL"),
             pause_auto_play_on_touch=pause_on_touch_checkbox.value,
             pause_auto_play_on_manual_navigate=pause_on_manual_checkbox.value,
             pause_auto_play_in_finite_scroll=pause_in_finite_checkbox.value,
             disable_center=disable_center_checkbox.value,
             pad_ends=pad_ends_checkbox.value,
-            clip_behavior=getattr(ft.ClipBehavior, clip_behavior_dropdown.value),
+            clip_behavior=getattr(ft.ClipBehavior, clip_behavior_dropdown.value or "HARD_EDGE"),
             enable_scroll_events=scroll_events_checkbox.value,
             on_page_changed=on_page_changed,
             on_scrolled=on_scrolled if scroll_events_checkbox.value else None,
@@ -230,7 +230,7 @@ def main(page: ft.Page):
             ft.dropdown.Option("ELASTIC_OUT"),
             ft.dropdown.Option("FAST_OUT_SLOWIN"),
         ],
-        on_change=lambda e: update_carousel(),
+        on_select=lambda e: update_carousel(),
     )
 
     enlarge_strategy_dropdown = ft.Dropdown(
@@ -241,7 +241,7 @@ def main(page: ft.Page):
             ft.dropdown.Option("ZOOM"),
             ft.dropdown.Option("HEIGHT"),
         ],
-        on_change=lambda e: update_carousel(),
+        on_select=lambda e: update_carousel(),
     )
 
     scroll_direction_dropdown = ft.Dropdown(
@@ -251,7 +251,7 @@ def main(page: ft.Page):
             ft.dropdown.Option("HORIZONTAL"),
             ft.dropdown.Option("VERTICAL"),
         ],
-        on_change=lambda e: update_carousel(),
+        on_select=lambda e: update_carousel(),
     )
 
     clip_behavior_dropdown = ft.Dropdown(
@@ -263,38 +263,38 @@ def main(page: ft.Page):
             ft.dropdown.Option("ANTI_ALIAS"),
             ft.dropdown.Option("ANTI_ALIAS_WITH_SAVE_LAYER"),
         ],
-        on_change=lambda e: update_carousel(),
+        on_select=lambda e: update_carousel(),
     )
 
     # Create initial carousel
     carousel = FletCarouselSlider(
-        items=carousel_items,
+        items=list(carousel_items),
         height=height_slider.value,
         aspect_ratio=aspect_ratio_slider.value,
         viewport_fraction=viewport_slider.value,
-        initial_page=int(initial_page_slider.value),
+        initial_page=int(initial_page_slider.value or 0),
         enable_infinite_scroll=infinite_scroll_checkbox.value,
         animate_to_closest=animate_closest_checkbox.value,
         reverse=reverse_checkbox.value,
         auto_play=auto_play_checkbox.value,
-        auto_play_interval=int(auto_play_interval_slider.value),
+        auto_play_interval=int(auto_play_interval_slider.value or 4000),
         auto_play_animation=ft.Animation(
-            int(auto_play_duration_slider.value),
-            getattr(ft.AnimationCurve, auto_play_curve_dropdown.value),
+            int(auto_play_duration_slider.value or 800),
+            getattr(ft.AnimationCurve, auto_play_curve_dropdown.value or "LINEAR"),
         ),
         enlarge_center_page=enlarge_center_checkbox.value,
         enlarge_factor=enlarge_factor_slider.value,
         enlarge_strategy=getattr(
-            CenterPageEnlargeStrategy, enlarge_strategy_dropdown.value
+            CenterPageEnlargeStrategy, enlarge_strategy_dropdown.value or "SCALE"
         ),
         page_snapping=page_snapping_checkbox.value,
-        scroll_direction=getattr(ScrollDirection, scroll_direction_dropdown.value),
+        scroll_direction=getattr(ScrollDirection, scroll_direction_dropdown.value or "HORIZONTAL"),
         pause_auto_play_on_touch=pause_on_touch_checkbox.value,
         pause_auto_play_on_manual_navigate=pause_on_manual_checkbox.value,
         pause_auto_play_in_finite_scroll=pause_in_finite_checkbox.value,
         disable_center=disable_center_checkbox.value,
         pad_ends=pad_ends_checkbox.value,
-        clip_behavior=getattr(ft.ClipBehavior, clip_behavior_dropdown.value),
+        clip_behavior=getattr(ft.ClipBehavior, clip_behavior_dropdown.value or "HARD_EDGE"),
         enable_scroll_events=scroll_events_checkbox.value,
         on_page_changed=on_page_changed,
         on_scrolled=on_scrolled if scroll_events_checkbox.value else None,
@@ -304,59 +304,68 @@ def main(page: ft.Page):
     carousel_container = ft.Container(content=carousel)
 
     # Control buttons with various animation types
-    def next_page_smooth(e):
-        carousel.next_page(ft.Animation(600, ft.AnimationCurve.EASE_IN_OUT))
+    async def next_page_smooth(e):
+        if carousel:
+            await carousel.next_page(ft.Animation(600, ft.AnimationCurve.EASE_IN_OUT))
 
-    def previous_page_bounce(e):
-        carousel.previous_page(ft.Animation(800, ft.AnimationCurve.BOUNCE_OUT))
+    async def previous_page_bounce(e):
+        if carousel:
+            await carousel.previous_page(ft.Animation(800, ft.AnimationCurve.BOUNCE_OUT))
 
-    def next_page_elastic(e):
-        carousel.next_page(ft.Animation(1200, ft.AnimationCurve.ELASTIC_OUT))
+    async def next_page_elastic(e):
+        if carousel:
+            await carousel.next_page(ft.Animation(1200, ft.AnimationCurve.ELASTIC_OUT))
 
-    def previous_page_fast(e):
-        carousel.previous_page(ft.Animation(300, ft.AnimationCurve.FAST_OUT_SLOWIN))
+    async def previous_page_fast(e):
+        if carousel:
+            await carousel.previous_page(ft.Animation(300, ft.AnimationCurve.FAST_OUT_SLOWIN))
 
-    def jump_to_first(e):
-        carousel.jump_to_page(0)
+    async def jump_to_first(e):
+        if carousel:
+            await carousel.jump_to_page(0)
 
-    def animate_to_middle(e):
-        middle_page = len(carousel_items) // 2
-        carousel.animate_to_page(
-            middle_page, ft.Animation(1500, ft.AnimationCurve.EASE_IN_OUT_BACK)
-        )
+    async def animate_to_middle(e):
+        if carousel:
+            middle_page = len(carousel_items) // 2
+            await carousel.animate_to_page(
+                middle_page, ft.Animation(1500, ft.AnimationCurve.EASE_IN_OUT_BACK)
+            )
 
-    def animate_to_last(e):
-        carousel.animate_to_page(
-            len(carousel_items) - 1, ft.Animation(1000, ft.AnimationCurve.BOUNCE_OUT)
-        )
+    async def animate_to_last(e):
+        if carousel:
+            await carousel.animate_to_page(
+                len(carousel_items) - 1, ft.Animation(1000, ft.AnimationCurve.BOUNCE_OUT)
+            )
 
-    def no_animation_next(e):
-        carousel.next_page(False)  # No animation
+    async def no_animation_next(e):
+        if carousel:
+            await carousel.next_page(False)  # No animation
 
-    def toggle_auto_play(e):
-        if e.control.text == "Stop Auto Play":
-            carousel.stop_auto_play()
-            e.control.text = "Start Auto Play"
-            e.control.bgcolor = ft.Colors.GREEN_600
-        else:
-            carousel.start_auto_play()
-            e.control.text = "Stop Auto Play"
-            e.control.bgcolor = ft.Colors.RED_600
-        page.update()
+    async def toggle_auto_play(e):
+        if carousel:
+            if e.control.text == "Stop Auto Play":
+                await carousel.stop_auto_play()
+                e.control.text = "Start Auto Play"
+                e.control.bgcolor = ft.Colors.GREEN_600
+            else:
+                await carousel.start_auto_play()
+                e.control.text = "Stop Auto Play"
+                e.control.bgcolor = ft.Colors.RED_600
+            page.update()
 
     # Button controls with different animation styles
     controls_row1 = ft.Row(
         [
-            ft.ElevatedButton(
+            ft.Button(
                 "← Smooth", on_click=next_page_smooth, bgcolor=ft.Colors.BLUE_600
             ),
-            ft.ElevatedButton(
+            ft.Button(
                 "Bounce →", on_click=previous_page_bounce, bgcolor=ft.Colors.ORANGE_600
             ),
-            ft.ElevatedButton(
+            ft.Button(
                 "← Elastic", on_click=next_page_elastic, bgcolor=ft.Colors.PURPLE_600
             ),
-            ft.ElevatedButton(
+            ft.Button(
                 "Fast →", on_click=previous_page_fast, bgcolor=ft.Colors.GREEN_600
             ),
         ],
@@ -366,18 +375,18 @@ def main(page: ft.Page):
 
     controls_row2 = ft.Row(
         [
-            ft.ElevatedButton(
+            ft.Button(
                 "Jump to First", on_click=jump_to_first, bgcolor=ft.Colors.GREY_600
             ),
-            ft.ElevatedButton(
+            ft.Button(
                 "Go to Middle", on_click=animate_to_middle, bgcolor=ft.Colors.TEAL_600
             ),
-            ft.ElevatedButton(
+            ft.Button(
                 "Animate to Last",
                 on_click=animate_to_last,
                 bgcolor=ft.Colors.INDIGO_600,
             ),
-            ft.ElevatedButton(
+            ft.Button(
                 "No Animation →",
                 on_click=no_animation_next,
                 bgcolor=ft.Colors.BROWN_600,
@@ -389,7 +398,7 @@ def main(page: ft.Page):
 
     controls_row3 = ft.Row(
         [
-            ft.ElevatedButton(
+            ft.Button(
                 "Stop Auto Play", on_click=toggle_auto_play, bgcolor=ft.Colors.RED_600
             ),
         ],
@@ -403,13 +412,13 @@ def main(page: ft.Page):
             bgcolor=ft.Colors.BLUE_400,
             border_radius=5,
             padding=20,
-            alignment=ft.alignment.center,
+            alignment=ft.Alignment(0, 0),
         )
         for i in range(1, 6)
     ]
 
     simple_carousel = FletCarouselSlider(
-        items=simple_items,
+        items=list(simple_items),
         height=150,
         viewport_fraction=0.6,
         enlarge_center_page=False,
@@ -436,8 +445,8 @@ def main(page: ft.Page):
                         src=url,
                         width=350,
                         height=200,
-                        fit=ft.ImageFit.COVER,
-                        border_radius=ft.border_radius.all(10),
+                        fit=ft.BoxFit.COVER,
+                        border_radius=ft.BorderRadius.all(10),
                     ),
                     ft.Text(
                         f"Image {i + 1}",
@@ -449,10 +458,10 @@ def main(page: ft.Page):
                 alignment=ft.MainAxisAlignment.CENTER,
                 spacing=10,
             ),
-            bgcolor=ft.Colors.BLACK54,
+            bgcolor=ft.Colors.BLACK_54,
             border_radius=10,
             padding=15,
-            margin=ft.margin.symmetric(horizontal=5),
+            margin=ft.Margin.symmetric(horizontal=5),
             expand=True,
         )
         image_items.append(image_item)
@@ -489,8 +498,8 @@ def main(page: ft.Page):
                             weight=ft.FontWeight.BOLD,
                             color=ft.Colors.WHITE,
                         ),
-                        ft.Text(data["price"], size=16, color=ft.Colors.WHITE70),
-                        ft.ElevatedButton(
+                        ft.Text(data["price"], size=16, color=ft.Colors.WHITE_70),
+                        ft.Button(
                             "Buy Now", bgcolor=ft.Colors.WHITE, color=data["color"]
                         ),
                     ],
@@ -541,7 +550,7 @@ def main(page: ft.Page):
             bgcolor=ft.Colors.GREY_100,
             border_radius=8,
             padding=15,
-            margin=ft.margin.symmetric(vertical=5),
+            margin=ft.Margin.symmetric(vertical=5),
         )
         vertical_items.append(item)
 
@@ -658,10 +667,10 @@ def main(page: ft.Page):
                         bgcolor=ft.Colors.BLUE_50,
                         padding=15,
                         border_radius=8,
-                        border=ft.border.all(1, ft.Colors.BLUE_200),
+                        border=ft.Border.all(1, ft.Colors.BLUE_200),
                     ),
 
-                ], spacing=15, horizontal_alignment=ft.CrossAxisAlignment.CENTER, scroll="auto"),
+                ], spacing=15, horizontal_alignment=ft.CrossAxisAlignment.CENTER, scroll=ft.ScrollMode.AUTO),
                 expand=True,
                 padding=20,
             ),
@@ -671,4 +680,4 @@ def main(page: ft.Page):
 
 
 if __name__ == "__main__":
-    ft.app(target=main)
+    ft.run(main)
