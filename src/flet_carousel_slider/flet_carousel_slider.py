@@ -330,18 +330,18 @@ class FletCarouselSlider(ft.LayoutControl):
         Handler is only called when position is not null (Flutter may send null values).
     """
 
+    # Internal properties for auto_play_animation serialization
+    auto_play_animation_duration: Optional[int] = field(default=None, repr=False)
+    auto_play_curve: Optional[str] = field(default=None, repr=False)
+
     def before_update(self):
         super().before_update()
-        # Serialize enum values
-        if self.enlarge_strategy is not None:
-            self._internals["enlarge_strategy"] = self.enlarge_strategy.value
-        if self.scroll_direction is not None:
-            self._internals["scroll_direction"] = self.scroll_direction.value
+        # Enums are automatically serialized by Flet - no need to put in _internals
         # Serialize auto_play_animation to separate duration and curve properties
         if self.auto_play_animation is not None:
             duration, curve = self._parse_animation(self.auto_play_animation)
-            self._internals["auto_play_animation_duration"] = duration
-            self._internals["auto_play_curve"] = curve
+            self.auto_play_animation_duration = duration
+            self.auto_play_curve = curve
 
     # Controller methods
     async def next_page(self, animation: Optional[ft.AnimationValue] = None):
