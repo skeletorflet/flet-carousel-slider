@@ -3,12 +3,12 @@ name = "flet-carousel-slider"
 version = "0.1.0"
 description = "FletCarouselSlider control for Flet"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [
     { name = "Flet contributors", email = "you@example.com" }
 ]
 dependencies = [
-    "flet>=0.28.3",
+    "flet>=0.80.0",
 ]
 
 [project.urls]
@@ -22,14 +22,14 @@ Issues = "https://github.com/skeletorflet/flet-carousel-slider/issues"
 
 [tool.uv]
 dev-dependencies = [
-    "flet[all]==0.28.3",
+    "flet[all]==0.80.0",
     "mkdocs", 
     "mkdocs-material",
     "mkdocstrings[python]"
 ]
 
 [tool.poetry.group.dev.dependencies]
-flet = {extras = ["all"], version = "0.28.3"}
+flet = {extras = ["all"], version = "0.80.0"}
 mkdocs = "*"
 mkdocstrings = { extras = ["python"], version = "*" }
 mkdocs-material = "*"
