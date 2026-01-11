@@ -3,7 +3,7 @@
 A powerful Flet extension that wraps the Flutter `carousel_slider` package, bringing beautiful and highly customizable carousels to Python applications with Flet.
 
 [![Python](https://img.shields.io/badge/Python-3.9+-blue.svg)](https://python.org)
-[![Flet](https://img.shields.io/badge/Flet-0.28.3+-green.svg)](https://flet.dev)
+[![Flet](https://img.shields.io/badge/Flet-0.80.0+-green.svg)](https://flet.dev)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## ✨ Features
@@ -40,7 +40,7 @@ Add to your `pyproject.toml`:
 ```toml
 dependencies = [
   "flet-carousel-slider @ git+https://github.com/skeletorflet/flet-carousel-slider",
-  "flet>=0.28.3",
+  "flet>=0.80.0",
 ]
 ```
 
@@ -49,7 +49,7 @@ dependencies = [
 ```toml
 dependencies = [
   "flet-carousel-slider",
-  "flet>=0.28.3",
+  "flet>=0.80.0",
 ]
 ```
 
